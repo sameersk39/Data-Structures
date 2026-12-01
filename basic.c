@@ -1,101 +1,113 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-struct Node {
+struct node {
     int data;
-    struct Node* prev;
-    struct Node* next;
+    struct node *left;
+    struct node *right;
 };
 
-struct Node* head = NULL;
+typedef struct node Node;
 
-struct Node* createNode(int data) {
-    struct Node* newNode = (struct Node*)malloc(sizeof(struct Node));
-    newNode->data = data;
-    newNode->prev = NULL;
-    newNode->next = NULL;
+Node *createNode(int value) {
+    Node *newNode = (Node *)malloc(sizeof(Node));
+    if (newNode == NULL) {
+        printf("Memory allocation failed!\n");
+        exit(1);
+    }
+    newNode->data = value;
+    newNode->left = NULL;
+    newNode->right = NULL;
     return newNode;
 }
 
-void insertBegin(int data) {
-    struct Node* newNode = createNode(data);
-
-    if (head == NULL) {
-        head = newNode;
-        return;
+Node *insert(Node *root, int value) {
+    if (root == NULL) {
+        return createNode(value);
     }
-
-    newNode->next = head;
-    head->prev = newNode;
-    head = newNode;
+    if (value < root->data) {
+        root->left = insert(root->left, value);
+    } else if (value > root->data) {
+        root->right = insert(root->right, value);
+    }
+    /* Duplicate values are ignored */
+    return root;
 }
 
-
-void deleteNode(int key) {
-    struct Node* temp = head;
-
-    while (temp != NULL && temp->data != key) {
-        temp = temp->next;
+void inorder(Node *root) {
+    if (root != NULL) {
+        inorder(root->left);
+        printf("%d ", root->data);
+        inorder(root->right);
     }
-
-    if (temp == NULL) {
-        printf("Value %d not found!\n", key);
-        return;
-    }
-
-    if (temp == head) {
-        head = temp->next;
-    }
-
-    if (temp->next != NULL) {
-        temp->next->prev = temp->prev;
-    }
-
-    if (temp->prev != NULL) {
-        temp->prev->next = temp->next;
-    }
-
-    printf("Deleted: %d\n", key);
-    free(temp);
 }
 
-void display() {
-    if (head == NULL) {
-        printf("List is empty.\n");
-        return;
+void preorder(Node *root) {
+    if (root != NULL) {
+        printf("%d ", root->data);
+        preorder(root->left);
+        preorder(root->right);
     }
-
-    struct Node* temp = head;
-    struct Node* last = NULL;
-
-    printf("Forward:  NULL <-> ");
-    while (temp != NULL) {
-        printf("%d <-> ", temp->data);
-        last = temp;
-        temp = temp->next;
-    }
-    printf("NULL\n");
-
-    printf("Backward: NULL <-> ");
-    while (last != NULL) {
-        printf("%d <-> ", last->data);
-        last = last->prev;
-    }
-    printf("NULL\n");
 }
 
-int main() {
-    insertBegin(10);
-    insertBegin(20);
-    insertBegin(30);
-    insertBegin (40);
+void postorder(Node *root) {
+    if (root != NULL) {
+        postorder(root->left);
+        postorder(root->right);
+        printf("%d ", root->data);
+    }
+}
 
-    printf("--- Initial List ---\n");
-    display();
+void display(Node *root) {
+    if (root == NULL) {
+        printf("Tree is empty.\n");
+        return;
+    }
+    printf("Elements in the BST: ");
+    inorder(root);
+    printf("\n");
+}
 
-    printf("\n--- Deleting 20 ---\n");
-    deleteNode(20);
-    display();
+void freeTree(Node *root) {
+    if (root != NULL) {
+        freeTree(root->left);
+        freeTree(root->right);
+        free(root);
+    }
+}
 
+int main(void) {
+    Node *root = NULL;
+    int n, value, i;
+
+    printf("Enter number of elements: ");
+    if (scanf("%d", &n) != 1 || n <= 0) {
+        printf("Invalid input. Number of elements must be a positive integer.\n");
+        return 1;
+    }
+
+    printf("Enter the elements:\n");
+    for (i = 0; i < n; i++) {
+        if (scanf("%d", &value) != 1) {
+            printf("Invalid element entered. Stopping input.\n");
+            freeTree(root);
+            return 1;
+        }
+        root = insert(root, value);
+    }
+
+    printf("\nInorder Traversal: ");
+    inorder(root);
+
+    printf("\nPreorder Traversal: ");
+    preorder(root);
+
+    printf("\nPostorder Traversal: ");
+    postorder(root);
+
+    printf("\n");
+    display(root);
+
+    freeTree(root);
     return 0;
 }
